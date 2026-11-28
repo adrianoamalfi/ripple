@@ -35,7 +35,7 @@ Before you push:
 
 ```bash
 pio test -e native
-pio run -e nodemcuv2 -e d1_mini -e esp12e
+pio run -e nodemcuv2 -e d1_mini -e esp12e -e esp32dev
 cd web && npm ci && npm run lint && npm test && npm run build
 ```
 
@@ -44,7 +44,8 @@ If you change anything under `web/`, commit the rebuilt
 
 ## Guidelines
 
-- The firmware is memory constrained (roughly 25–30 KB of heap free). Avoid heap churn in
+- The ESP8266 build is memory constrained (roughly 25–30 KB of heap free; an ESP32 has
+  about 200 KB). Avoid heap churn in
   the sampling path and keep new buffers small.
 - Anything that decides what the sensor *concludes* belongs in `lib/ripple_core`,
   free of Arduino headers, with tests.

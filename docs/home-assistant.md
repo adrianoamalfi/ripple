@@ -30,15 +30,15 @@ Assistant's MQTT integration.
 ## What you get
 
 In Home Assistant, go to **Settings → Devices & services → MQTT**: there is a device
-named **Ripple xxxxxx** with these entities.
+named **Ripple xxxxxx** (model "ESP8266 WiFi motion sensor" or "ESP32 WiFi motion sensor") with these entities.
 
 | Entity | Type | Notes |
 |---|---|---|
 | Motion | Binary sensor (`motion`) | On while the signal moves above the threshold |
 | Presence | Binary sensor (`occupancy`) | On during motion and for 30 s after it |
 | Signal strength | Sensor (dBm, diagnostic) | RSSI of the link to your router |
-| Signal fluctuation | Sensor (dB², diagnostic) | Peak window variance since the last update |
-| Motion threshold | Number (config) | Read and change the sensitivity from Home Assistant |
+| Signal fluctuation | Sensor (diagnostic) | Peak window variance since the last update (dB² with RSSI, unit-less with CSI) |
+| Motion threshold | Number (config) | Read and change the sensitivity from Home Assistant (up to 100, or 100000 with CSI) |
 | Quick calibration | Button (config) | Starts a quick calibration. **Empty the room first.** |
 
 **Availability.** Motion, presence and the threshold show as *unavailable* until the

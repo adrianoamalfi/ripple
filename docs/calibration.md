@@ -2,10 +2,11 @@
 
 ## How detection works
 
-Ripple measures the received signal strength (RSSI) of the link between the board
-and your router about **10 times a second**. It keeps a sliding window of the last
-**2 seconds** and computes the *variance* of the RSSI in that window: how much the
-signal is jumping around. In a still room that number is small and steady. When
+Ripple takes a reading of the link between the board and your router about **10
+times a second**: the received signal strength (RSSI) on an ESP8266, or on an ESP32
+how much the channel response (CSI) changed between consecutive frames. It keeps a
+sliding window of the last **2 seconds** and computes the *variance* of that reading:
+how much the signal is jumping around. In a still room that number is small and steady. When
 someone moves it rises.
 
 **Motion** starts when that variance goes above a *threshold*, and ends when it
@@ -68,6 +69,11 @@ alarms. A manual threshold is saved too.
 The signal between the board and the router is shaped by walls, furniture and
 distance. A few rules of thumb from testing:
 
+- **On an ESP32 the numbers are different, the method is the same.** The *Signal*
+  tile still shows the RSSI of the link, but the threshold and fluctuation are in
+  the unit of the channel-change measure. Trust the guided calibration's verdict
+  rather than comparing numbers between boards. If it says a person sitting still
+  is detectable at your spot, presence will hold through quiet moments.
 - **Don't put it right next to the router.** At −40 to −50 dBm the link is so
   strong and stable that a person walking by barely changes it. A weaker signal,
   around **−60 to −70 dBm** (check the *Signal* tile), is much more sensitive.

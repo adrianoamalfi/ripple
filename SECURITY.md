@@ -24,10 +24,14 @@ Ripple is a hobby device for trusted home networks. Be aware of these limits:
   plain HTTP on that network. Do the setup at home; the network closes as soon as
   setup succeeds.
 - **Credentials in flash.** The WiFi and MQTT passwords are stored in plain text in
-  the board's flash, like on most ESP8266 projects. Anyone with physical access to
+  the board's flash, like on most ESP8266 and ESP32 projects. Anyone with physical access to
   the board can read them. Use a dedicated MQTT account with minimal permissions.
   The API never returns the stored passwords.
-- **Unsigned firmware.** Updates are done over USB; signed over-the-air updates are
-  planned. Check release files against `SHA256SUMS`.
+- **Unsigned firmware.** Release builds are updated over USB; signed over-the-air
+  updates are planned. Check release files against `SHA256SUMS`.
 - **Privacy.** The sensor detects movement and cannot identify people, but it does
   reveal whether a room is occupied. Think about who can read your MQTT data.
+- **Development OTA port.** Development builds of the ESP32 (`esp32dev_ota`) open an
+  update port on the LAN (UDP/TCP 3232), protected only by the password in your
+  `include/secrets.h`. Release images do not have it. Don't use the OTA build on a
+  network you don't trust.

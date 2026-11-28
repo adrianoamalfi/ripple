@@ -23,10 +23,11 @@ Turn a ~€3 ESP8266 (or an ESP32) into a motion sensor: no camera, no PIR, no e
 ## What is this?
 
 A body moving through a room disturbs the 2.4 GHz radio waves bouncing around it,
-so the signal strength (RSSI) between your ESP8266 and your router fluctuates more
-than usual. Ripple measures that fluctuation about ten times a second, learns what
-*your* empty room looks like, and reports **motion** when the signal moves more
-than it should. A **presence** state stays on for a while after the last movement.
+so the link between your board and your router fluctuates more than usual. On an
+ESP8266 Ripple watches the signal strength (RSSI); on an **ESP32** it reads the
+channel response (CSI) of every frame, a far richer view of the same effect. Either
+way it measures that fluctuation about ten times a second, learns what *your* empty
+room looks like, and reports **motion** when the signal moves more than it should. A **presence** state stays on for a while after the last movement.
 
 It runs entirely on the board: no cloud, no account, no extra sensor. You watch it
 on a web dashboard served by the board itself, and it plugs into **Home Assistant**
@@ -34,6 +35,9 @@ over MQTT with automatic discovery.
 
 ## Features
 
+- **ESP8266 and ESP32.** The ESP32 gets about 50 channel readings a second (CSI) from
+  pinging the router, instead of one number per frame, and falls back to RSSI by
+  itself if the router doesn't cooperate. See [Architecture](docs/architecture.md).
 - **Guided calibration.** Four short steps (leave the room, walk around, sit still,
   leave again) tune the threshold from *your* room and tell you honestly whether
   walking can be told apart from an empty room at that spot.
@@ -69,7 +73,7 @@ open `http://ripple-xxxxxx.local/`.
 
 ```bash
 git clone https://github.com/adrianoamalfi/ripple.git && cd ripple
-pio run -e nodemcuv2 -t upload      # or d1_mini / esp12e
+pio run -e nodemcuv2 -t upload      # or d1_mini / esp12e (ESP8266), esp32dev (ESP32)
 ```
 
 Full walkthrough, including calibration and Home Assistant:
@@ -78,11 +82,13 @@ Full walkthrough, including calibration and Home Assistant:
 ## Honest limitations
 
 On an ESP8266 Ripple only has an integer RSSI. A classic **ESP32** reads the
-channel response (CSI) of each frame instead, which reacts to much smaller movements
-than the signal strength does, so prefer it if you have the choice. The figures
-below describe the ESP8266. In practice:
+channel response (CSI) instead, which should react to much smaller movements, so
+prefer it if you have the choice. CSI support is new: how much better it is in *your*
+room is something the guided calibration measures (it reports whether a person
+sitting still can be told from an empty room), and we'd like to hear your results.
+The figures below were measured on the ESP8266. In practice:
 
-- It detects **movement** well. A person sitting perfectly still is **not**
+- It detects **movement** well. With RSSI a person sitting perfectly still is **not**
   detectable, which is why presence is "movement within the last 30 seconds".
 - Sensitivity depends on **where the board sits** relative to the router and on
   the room. Right next to the router the signal is so stable that walking can be
@@ -96,10 +102,16 @@ More in [docs/calibration.md](docs/calibration.md) and
 
 ## Hardware
 
-Any ESP8266 board with **4 MB of flash**: NodeMCU v2/v3, Wemos/LOLIN D1 mini, or a
-generic ESP-12E/F module. A classic **ESP32** with 4 MB (DevKit, WROOM-32) works too:
-build the `esp32dev` environment. (1 MB boards such as the ESP-01 don't have room for the
-dashboard.) Power it with a USB charger near where you want to sense.
+| Board | Environment | Sensing |
+|---|---|---|
+| NodeMCU v2/v3 | `nodemcuv2` | RSSI |
+| Wemos/LOLIN D1 mini | `d1_mini` | RSSI |
+| Generic ESP-12E/F module | `esp12e` | RSSI |
+| Classic ESP32 with 4 MB (DevKit, WROOM-32) | `esp32dev` | CSI, RSSI as fallback |
+
+Boards need **4 MB of flash** (1 MB boards such as the ESP-01 don't have room for the
+dashboard). Other ESP32 families (S2, S3, C3) are not supported yet. Power the board
+with a USB charger (5 V, 1 A) near where you want to sense.
 
 ## Documentation
 
@@ -112,13 +124,17 @@ dashboard.) Power it with a USB charger near where you want to sense.
 | [Architecture](docs/architecture.md) | How the firmware and the algorithm are built |
 | [Troubleshooting](docs/troubleshooting.md) | When something doesn't work |
 | [Development](docs/development.md) | Build, test, release, contribute |
+| [Release log](docs/release-log.md) | What changed in each version, how it was verified, known limits |
 
 ## Status
 
-Early but working: `v0.1.0` is a pre-release. Planned next: signed over-the-air
-firmware updates (for now update over USB or with the web installer), a password
-for the dashboard, and an adjustable presence timeout. See the
-[changelog](CHANGELOG.md) and the [issues](https://github.com/adrianoamalfi/ripple/issues).
+Early but working: `v0.1.0` is a pre-release, and the next one adds the ESP32 with
+CSI (see the [release log](docs/release-log.md)). Release builds are updated over USB
+or with the web installer; development builds of the ESP32 can also be updated over
+WiFi ([how](docs/getting-started.md#updating-a-development-esp32-over-wifi)). Planned:
+safe over-the-air updates for release builds, a password for the dashboard, and an
+adjustable presence timeout. See the [changelog](CHANGELOG.md) and the
+[issues](https://github.com/adrianoamalfi/ripple/issues).
 
 > **Security note.** The dashboard has no password yet: anyone on your network
 > can open it and change settings. Don't expose the board to the internet. During

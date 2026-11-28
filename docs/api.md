@@ -44,7 +44,7 @@ state message to see the effect: the board does not send a separate reply.
   "var": 1.23, "peak": 2.10, "thr": 3.10, "mean": 0.90, "sigma": 0.35, "max": 2.40,
   "score": 0.40, "phase": "running", "cal": 1.0,
   "motion": 0, "presence": 0,
-  "source": "wizard", "saved": 1, "heap": 31000, "mqtt": "connected",
+  "sig": "csi", "csi": 48210, "source": "wizard", "saved": 1, "heap": 31000, "mqtt": "connected",
   "wiz": {"state": "idle", "stage": 1, "name": "...", "left": 0, "total": 30},
   "res": {"quality": "good", "mean": 0.9, "sigma": 0.35, "ceil": 2.4, "thr": 2.76,
           "mov": 0.87, "still": 0, "stillOk": 0, "hold": 0},
@@ -56,7 +56,9 @@ state message to see the effect: the board does not send a separate reply.
 |---|---|
 | `ms` | Uptime in milliseconds |
 | `rssi`, `ok` | Signal strength in dBm; `ok` is 0 when the link is down |
-| `var` | Variance of the current 2-second window (dB²) |
+| `var` | Variance of the current 2-second window. In dB² when `sig` is `rssi`; with `csi` it is in the squared unit of the channel-change measure (see below) |
+| `sig` | What the detector measures: `rssi` or `csi`. Missing on firmware older than 0.2 (RSSI) |
+| `csi` | CSI frames received from the router since boot (0 on the ESP8266) |
 | `peak` | Highest `var` since the previous message |
 | `thr` | Motion threshold; 0 until calibrated |
 | `mean`, `sigma`, `max` | What the empty room's noise looked like |
@@ -71,6 +73,16 @@ state message to see the effect: the board does not send a separate reply.
 | `wiz` | Guided calibration: `state` is `idle`, `waiting`, `countdown`, `recording`, `done` or `failed` |
 | `res` | Result of the last guided calibration, once there is one |
 
+### The CSI signal
+
+On the ESP32 each 100 ms sample is the average, over the frames received from the
+router in that interval, of `1 - r`, where `r` is the Pearson correlation between the
+amplitudes of 51 subcarriers in two consecutive frames, multiplied by 1000. It is `0`
+when the channel did not change and grows as the multipath pattern reshapes. A
+change of overall gain (AGC) does not count. `thr`, `mean`, `sigma` and `max` are in
+the same squared unit. A saved calibration records which signal it was learned on
+and is ignored if the board now measures the other one.
+
 ## MQTT topics
 
 With `<base>` = `ripple/ripple_<chip id>` (for example `ripple/ripple_4f7ddc`):
@@ -82,9 +94,9 @@ With `<base>` = `ripple/ripple_<chip id>` (for example `ripple/ripple_4f7ddc`):
 | `<base>/motion` | board → | `ON` / `OFF` (retained) |
 | `<base>/presence` | board → | `ON` / `OFF` (retained) |
 | `<base>/rssi` | board → | dBm, every 10 s |
-| `<base>/fluctuation` | board → | peak variance since the last report, every 10 s |
+| `<base>/fluctuation` | board → | peak variance since the last report, every 10 s (unit-less when the signal is CSI) |
 | `<base>/threshold` | board → | current threshold (retained) |
-| `<base>/threshold/set` | → board | a number from 0.5 to 100 |
+| `<base>/threshold/set` | → board | a number from 0.5 to 100 (RSSI) or to 100000 (CSI) |
 | `<base>/calibrate/set` | → board | `PRESS` starts a quick calibration |
 
 Home Assistant discovery messages go to
@@ -104,3 +116,13 @@ At 115200 baud, typed with no Enter needed:
 | `r` | Forget the saved calibration |
 | `p` | Open the WiFi setup network |
 | `W` | Development aid: join the build-time default network through the setup path |
+
+## Build flags
+
+| Flag | Effect |
+|---|---|
+| `RIPPLE_OTA` | (ESP32, `esp32dev_ota`) Accept over-the-air updates on port 3232, protected by `RIPPLE_OTA_PASSWORD` from `include/secrets.h` |
+| `RIPPLE_DIAG` | Print loop timing, free heap, CSI frame and ping counters every 10 s on the serial port |
+| `RIPPLE_STREAM` | Print one CSV line per sample (`S,<ms>,<rssi>,<valid>,<variance>`) for offline tuning |
+| `RIPPLE_SAMPLE_INTERVAL_MS` | Sampling period, default 100 |
+| `RIPPLE_CSI_PING_MS` | (ESP32) Ping period used to provoke CSI frames, default 20 |

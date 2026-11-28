@@ -8,7 +8,8 @@
 ## Firmware
 
 ```bash
-pio run -e nodemcuv2                 # build (also d1_mini, esp12e)
+pio run -e nodemcuv2                 # build (also d1_mini, esp12e for the ESP8266)
+pio run -e esp32dev                  # build for a classic ESP32
 pio run -e nodemcuv2 -t upload       # build and flash over USB
 python tools/monitor.py              # serial monitor (see below)
 pio test -e native                   # unit tests, no hardware needed
@@ -24,6 +25,23 @@ without anyone typing a password.
 
 `tools/monitor.py` is a small serial monitor that drops the stale bytes some
 USB-serial drivers replay when the port opens, and logs to `.pio/monitor.log`.
+
+### ESP32
+
+| Environment | What it is |
+|---|---|
+| `esp32dev` | The release build. 2 MB app partition (`no_ota`), no update port |
+| `esp32dev_ota` | Development build with over-the-air updates and a two-slot partition table (`partitions_ota.csv`). Needs `RIPPLE_OTA_PASSWORD` in `include/secrets.h` |
+| `esp32dev_ota_wifi` | Same firmware, uploaded over WiFi: `RIPPLE_OTA_PASSWORD=... pio run -e esp32dev_ota_wifi -t upload --upload-port <board IP>` |
+
+Flash `esp32dev_ota` once over USB, then use `esp32dev_ota_wifi`. Switching between
+the two partition tables erases the board's saved settings. The release build is
+merged by `tools/merge_image.py` into one image (bootloader, partitions, app) to
+write at offset `0x0`.
+
+Chip differences live in `src/platform.h`; CSI capture in `src/csi.cpp` and the maths
+(unit tested) in `lib/ripple_core/ripple_csi.*`. Build with `-DRIPPLE_DIAG` to print
+timing, memory and CSI counters every 10 s.
 
 ## Dashboard
 
@@ -66,26 +84,29 @@ npm run capture
 |---|---|
 | `test/test_core` | The detector: variance, calibration, motion, presence |
 | `test/test_calibrator` | The guided calibration state machine |
-| `test/test_ha` | Home Assistant topics and discovery payloads |
+| `test/test_csi` | CSI amplitudes, frame-to-frame change, float samples in the detector |
+| `test/test_ha` | Home Assistant topics and discovery payloads (per chip and signal) |
 | `test/test_wifi` | WiFi input validation, names, JSON escaping |
 | `web/src/lib/__tests__` | Dashboard logic and the simulated board |
 
-Hardware behaviour (WiFi, MQTT, the portal) is checked by hand on a board; see the
-pull request template for the checklist.
+Hardware behaviour (WiFi, MQTT, the portal, CSI) is checked by hand on a board; see the
+pull request template for the checklist. Useful for MQTT: run a local `mosquitto`, point
+the board at it and watch `mosquitto_sub -t '#' -v`.
 
 ## Continuous integration and releases
 
 - **CI** (`.github/workflows/ci.yml`) runs on every push and pull request: the
-  firmware tests, a build for all three boards, and the dashboard's type check,
+  firmware tests, a build for all four boards (three ESP8266, one ESP32), and the dashboard's type check,
   lint, tests and build, which must leave the committed dashboard asset unchanged.
 - **Pages** (`pages.yml`) publishes the site, the live demo and the web installer
   whenever `site/` or `web/` change on `main`, and after each release.
 - **Release** (`release.yml`) runs when you push a tag like `v0.2.0`. It checks the
-  tag against `VERSION`, builds the three boards, writes `SHA256SUMS`, and publishes
+  tag against `VERSION`, builds every board (the ESP32 image is merged to flash at `0x0`), writes `SHA256SUMS`, and publishes
   a GitHub release with the notes from the changelog. Versions below 1.0 are marked
   as pre-releases.
 
-To make a release: update `VERSION` and `CHANGELOG.md`, merge to `main`, then
+To make a release: update `VERSION`, `CHANGELOG.md` and [`release-log.md`](release-log.md),
+merge to `main`, then
 
 ```bash
 git tag v0.2.0 && git push origin v0.2.0

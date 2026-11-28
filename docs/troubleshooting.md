@@ -71,3 +71,20 @@ selected correctly in the installer.
 
 Use **Forget this WiFi network** and **Reset calibration** in the dashboard. To
 erase everything, flash with the web installer and choose to erase the flash.
+
+## ESP32 specifics
+
+- **Fluctuation is much larger than in the screenshots.** Normal: with CSI the unit
+  is the channel-change measure (an empty room sits around 1, walking reaches
+  hundreds). The dashboard says "Channel change (CSI)" when it is in use.
+- **The dashboard says RSSI on an ESP32.** The board found no CSI frames within 6 s
+  of joining your WiFi and fell back to RSSI. Reboot it; if it persists, the router
+  may not answer pings from the board.
+- **A saved calibration disappeared after an update.** A calibration learned on RSSI
+  is ignored when the board now measures CSI (and the other way round). Run the
+  guided calibration again.
+- **A development OTA upload fails with "No Answer to our Authentication".** Run it
+  again; the first attempt sometimes gets lost.
+- **Random resets under load.** A weak USB charger or cable; the ESP32 draws short
+  peaks when the radio transmits. Use a 5 V, 1 A supply.
+

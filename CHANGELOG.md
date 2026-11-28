@@ -7,6 +7,8 @@ between releases.
 
 ## [Unreleased]
 
+Details, verification and known limits: [docs/release-log.md](docs/release-log.md).
+
 ### Added
 
 - ESP32 support (classic ESP32, 4 MB): new `esp32dev` build, released as a single
@@ -14,15 +16,33 @@ between releases.
   ESP32-D0WD-V3.
 - CSI sensing on the ESP32: the board pings the router at 50 Hz and measures how much
   the channel response changes between frames, instead of the RSSI. It falls back to
-  RSSI if no CSI arrives. `/api/state` reports the signal in use (`sig`).
-- Development builds with over-the-air updates for the ESP32 (`esp32dev_ota`, password in
-  `include/secrets.h`); release images have no OTA.
-- Home Assistant discovery follows the chip and the signal: model name, no dB² unit and a
-  larger threshold range for CSI (a CSI threshold above 100 could not be set before).
-- `-DRIPPLE_DIAG` prints loop timing, memory and CSI frame counters every 10 s.
+  RSSI if no CSI arrives within 6 s of joining the WiFi. `/api/state` reports the
+  signal in use (`sig`) and the CSI frame count (`csi`).
 - The detector accepts any scalar signal (`Detector::updateSample`), and saved
   calibrations record which signal they belong to; one made on the other signal is
   ignored.
+- Development builds with over-the-air updates for the ESP32 (`esp32dev_ota`, password
+  in `include/secrets.h`); release images have no OTA.
+- `-DRIPPLE_DIAG` prints loop timing, memory and CSI frame counters every 10 s.
+- Unit tests for the CSI maths, float samples and the per-chip discovery messages
+  (48 native tests, up from 38).
+
+### Changed
+
+- The dashboard shows "WiFi link" for the RSSI tile, names the signal in use
+  ("Channel change (CSI)" or "Window variance, dB²"), lists the sensing mode in the
+  device card, and no longer says a still person can never be detected.
+- Home Assistant discovery follows the chip and the signal: model name, no dB² unit and
+  a larger threshold range for CSI.
+- Documentation, site and installer cover both chips.
+
+### Fixed
+
+- A CSI threshold above 100 could not be set over MQTT (the limit was 100 for every
+  signal).
+- The router BSSID used to filter CSI frames could be read while it was being updated.
+- ESP32: the fallback page is served without the deprecated `send_P`, and a fresh
+  flash no longer logs errors for configuration files that do not exist yet.
 
 ## [0.1.0] - 2026-11-09
 

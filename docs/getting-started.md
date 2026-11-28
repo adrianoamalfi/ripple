@@ -29,7 +29,7 @@ Install [PlatformIO](https://platformio.org/install), then:
 ```bash
 git clone https://github.com/adrianoamalfi/ripple.git
 cd ripple
-pio run -e nodemcuv2 -t upload     # or d1_mini / esp12e
+pio run -e nodemcuv2 -t upload     # or d1_mini / esp12e; esp32dev for an ESP32
 ```
 
 You do not need Node.js: the dashboard is already built into
