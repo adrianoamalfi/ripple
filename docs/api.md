@@ -40,7 +40,7 @@ state message to see the effect: the board does not send a separate reply.
 
 ```json
 {
-  "v": 1, "fw": "0.1.0", "ms": 123456, "rssi": -58, "ok": 1,
+  "v": 1, "fw": "0.2.0", "ms": 123456, "rssi": -58, "ok": 1,
   "var": 1.23, "peak": 2.10, "thr": 3.10, "mean": 0.90, "sigma": 0.35, "max": 2.40,
   "score": 0.40, "phase": "running", "cal": 1.0,
   "motion": 0, "presence": 0,

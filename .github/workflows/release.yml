@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v0.2.0 to publish a release: the three firmware images, their
+# Push a tag like v0.2.0 to publish a release: one firmware image per board, their
 # checksums, and release notes taken from CHANGELOG.md.
 on:
   push:

@@ -9,12 +9,17 @@ body:
     id: setup
     attributes:
       label: Board and distance to the router
-      placeholder: "D1 mini, about 5 m, one wall"
+      placeholder: "D1 mini, about 5 m, one wall. Say ESP8266 or ESP32."
   - type: dropdown
     id: quality
     attributes:
       label: Guided calibration result
       options: [Good, Fair, Poor, Haven't run it]
+  - type: dropdown
+    id: still
+    attributes:
+      label: Was a person sitting still detected? (the calibration result says)
+      options: ["Yes", "No", Haven't run it]
   - type: textarea
     id: notes
     attributes:

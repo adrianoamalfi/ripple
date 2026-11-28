@@ -11,14 +11,14 @@ body:
     attributes:
       label: Firmware version
       description: Shown in the dashboard header and on the Device card.
-      placeholder: "0.1.0"
+      placeholder: "0.2.0"
     validations:
       required: true
   - type: dropdown
     id: board
     attributes:
       label: Board
-      options: [NodeMCU, Wemos / LOLIN D1 mini, Generic ESP-12E/F, Other]
+      options: [NodeMCU, Wemos / LOLIN D1 mini, Generic ESP-12E/F, ESP32 (classic), Other]
     validations:
       required: true
   - type: textarea

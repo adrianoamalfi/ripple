@@ -4,7 +4,7 @@ What changed in each version, how it was verified and what is still rough. The
 changelog ([CHANGELOG.md](../CHANGELOG.md)) is the terse list; this is the story.
 Newest first.
 
-## 0.2.0 (not released yet)
+## 0.2.0 (2026-11-28)
 
 **ESP32 support, with channel-state sensing.**
 
@@ -38,6 +38,7 @@ Newest first.
 | Dashboard | 38 tests, type check and lint pass; embedded asset matches a fresh build; 239 KB gzip of a 300 KB budget |
 | Builds | `esp32dev`, `nodemcuv2`, `d1_mini`, `esp12e` all compile; the ESP8266 builds are unchanged in behaviour |
 | CI on `main` | Firmware tests, four board builds and dashboard checks green |
+| Release image | The merged ESP32 image is byte-identical, at each offset, to the bootloader, partition table, boot_app0 and app that were flashed and run on the board |
 | CSI stream | About 50 to 60 frames a second at the router; roughly 9 % of the 100 ms samples had no usable frame (probably replies sent at a rate that carries no usable channel data; not confirmed) and are skipped |
 | Sampling | No sample more than 4 ms late over about 5 minutes |
 | Memory | 138 KB free at the lowest point, no resets |
@@ -60,11 +61,13 @@ Newest first.
 
 ### Known limitations
 
-- **How much better CSI is in a real room is not measured yet.** The signal reacts
-  strongly to movement and is quiet in an empty room, but the sensitivity to a person
-  sitting still, and the threshold the guided calibration chooses at a real position,
-  still need field results. Run the guided calibration where the board will live and
-  open an issue with the verdict.
+- **CSI is a first version and the first field result is only "Fair".** In the first
+  real room the guided calibration saw walking
+  in about 36 % of the seconds, did not detect a person sitting still, and had no
+  false alarms in the empty-room check. The signal reacts to movement and is quiet
+  when the room is empty, but the way the detector uses it is the first attempt and
+  is the next thing to improve. Run the guided calibration where the board will live
+  and open a field report with the verdict.
 - **The quick calibration is fragile.** It assumes an empty room for 45 seconds; someone
   walking by raises the threshold. The guided calibration does not have this problem
   and is the one that is saved.

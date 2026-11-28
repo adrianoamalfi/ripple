@@ -128,8 +128,9 @@ with a USB charger (5 V, 1 A) near where you want to sense.
 
 ## Status
 
-Early but working: `v0.1.0` is a pre-release, and the next one adds the ESP32 with
-CSI (see the [release log](docs/release-log.md)). Release builds are updated over USB
+Early but working: `v0.2.0` is a pre-release. It adds the ESP32 with CSI sensing, which
+is a first version (see the [release log](docs/release-log.md) for how it did in the
+first real room). Release builds are updated over USB
 or with the web installer; development builds of the ESP32 can also be updated over
 WiFi ([how](docs/getting-started.md#updating-a-development-esp32-over-wifi)). Planned:
 safe over-the-air updates for release builds, a password for the dashboard, and an

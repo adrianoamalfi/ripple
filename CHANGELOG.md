@@ -7,7 +7,10 @@ between releases.
 
 ## [Unreleased]
 
-Details, verification and known limits: [docs/release-log.md](docs/release-log.md).
+## [0.2.0] - 2026-11-28
+
+Second pre-release: the ESP32. Details, verification and known limits:
+[release log](https://github.com/adrianoamalfi/ripple/blob/main/docs/release-log.md).
 
 ### Added
 
@@ -47,6 +50,16 @@ Details, verification and known limits: [docs/release-log.md](docs/release-log.m
 - ESP32: the fallback page is served without the deprecated `send_P`, and a fresh
   flash no longer logs errors for configuration files that do not exist yet.
 
+### Known limitations
+
+- On the ESP32 the guided calibration in a first real room gave "Fair": walking was
+  seen in about a third of the seconds and a person sitting still was not detected.
+  The CSI signal is a first version; better detection is planned.
+- No dashboard password and no signed over-the-air updates for release builds yet.
+- The quick calibration assumes an empty room; the guided one does not.
+- A development OTA upload sometimes needs a second attempt.
+- The ESP32-S2, S3 and C3 families are not supported.
+
 ## [0.1.0] - 2026-11-09
 
 First public pre-release.
@@ -79,4 +92,6 @@ First public pre-release.
 - The presence timeout is fixed at 30 seconds.
 - A person sitting perfectly still cannot be detected with the RSSI alone.
 
+[Unreleased]: https://github.com/adrianoamalfi/ripple/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/adrianoamalfi/ripple/releases/tag/v0.2.0
 [0.1.0]: https://github.com/adrianoamalfi/ripple/releases/tag/v0.1.0
