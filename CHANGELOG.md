@@ -38,6 +38,9 @@ Details, verification and known limits: [docs/release-log.md](docs/release-log.m
 
 ### Fixed
 
+- While the setup network was open, the board showed the WiFi setup page to everybody,
+  even to people on the home WiFi with the board already online. Now only requests
+  that arrive over the setup network get the setup page; the LAN gets the dashboard.
 - A CSI threshold above 100 could not be set over MQTT (the limit was 100 for every
   signal).
 - The router BSSID used to filter CSI frames could be read while it was being updated.

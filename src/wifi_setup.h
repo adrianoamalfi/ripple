@@ -23,7 +23,12 @@ void begin();               // call once, before web::begin()
 void loop(uint32_t nowMs);  // call from loop()
 void registerRoutes(AsyncWebServer& server);
 
-bool portalActive();        // the setup network is open: "/" shows the setup page
+bool portalActive();        // the setup network is open
+
+// True for a request that came in over the setup network (to 192.168.4.1), not
+// over the home WiFi. Only those get the setup page: the board can be online and
+// still have the setup network open, and then people on the LAN want the dashboard.
+bool viaSetupNetwork(AsyncWebServerRequest* req);
 const char* hostName();     // "ripple-xxxxxx" (DHCP name and mDNS: ripple-xxxxxx.local)
 const char* networkName();  // WiFi network the board is on / will join, or ""
 

@@ -146,7 +146,7 @@ void begin() {
   // Main dashboard: the gzipped single-file React app, streamed from flash.
   // Falls back to the small built-in page if the firmware was built without it.
   server.on("/", HTTP_GET, [](AsyncWebServerRequest* req) {
-    if (wifi_setup::portalActive()) {  // the board is running its setup network
+    if (wifi_setup::viaSetupNetwork(req)) {  // a phone on the board's own setup network
       wifi_setup::sendPortalPage(req);
       return;
     }
@@ -214,7 +214,7 @@ void begin() {
   // phones make, or any website) leads to the setup page: that is what pops the
   // portal up on its own.
   server.onNotFound([](AsyncWebServerRequest* req) {
-    if (wifi_setup::portalActive()) req->redirect("http://192.168.4.1/");
+    if (wifi_setup::viaSetupNetwork(req)) req->redirect("http://192.168.4.1/");
     else req->send(404, "text/plain", "not found");
   });
   server.begin();

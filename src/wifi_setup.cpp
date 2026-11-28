@@ -365,6 +365,10 @@ bool portalActive() {
   return mode == Mode::Portal;
 }
 
+bool viaSetupNetwork(AsyncWebServerRequest* req) {
+  return mode == Mode::Portal && req->client()->localIP() == IPAddress(192, 168, 4, 1);
+}
+
 const char* hostName() {
   return host;
 }
