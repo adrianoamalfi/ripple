@@ -37,10 +37,19 @@ bool started = false;
 #endif
 esp_ping_handle_t pinger = nullptr;
 uint32_t pingTarget = 0;
+volatile uint32_t pingOk = 0, pingTimeout = 0;
+
+void onPingOk(esp_ping_handle_t, void*) { pingOk = pingOk + 1; }
+void onPingTimeout(esp_ping_handle_t, void*) { pingTimeout = pingTimeout + 1; }
 
 void onCsi(void*, wifi_csi_info_t* info) {
   if (!info || !info->buf) return;
-  if (!haveBssid || memcmp(info->mac, bssid, 6) != 0) return;
+  uint8_t want[6];
+  portENTER_CRITICAL(&lock);
+  memcpy(want, bssid, 6);
+  const bool have = haveBssid;
+  portEXIT_CRITICAL(&lock);
+  if (!have || memcmp(info->mac, want, 6) != 0) return;
 
   float amp[ripple::csi::kMaxSubcarriers];
   const size_t n = ripple::csi::lltfAmplitudes(reinterpret_cast<const int8_t*>(info->buf),
@@ -105,6 +114,8 @@ void probe(uint32_t gatewayIp) {
            (gatewayIp >> 24) & 0xFF);
   cfg.target_addr = target;
   esp_ping_callbacks_t cbs = {};
+  cbs.on_ping_success = onPingOk;
+  cbs.on_ping_timeout = onPingTimeout;
   if (esp_ping_new_session(&cfg, &cbs, &pinger) != ESP_OK) {
     pinger = nullptr;
     return;
@@ -127,6 +138,8 @@ Reading take() {
   r.pairs = pairs;
   r.change = pairs ? sumChange / pairs : 0;
   r.frames = frames;
+  r.pingOk = pingOk;
+  r.pingTimeout = pingTimeout;
   sumChange = 0;
   pairs = 0;
   portEXIT_CRITICAL(&lock);

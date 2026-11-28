@@ -31,6 +31,8 @@ struct Reading {
   float change = 0;     // mean decorrelation (0..1) of the frame pairs since the last take()
   uint8_t pairs = 0;    // how many pairs it averages; 0 = no usable frame arrived
   uint32_t frames = 0;  // CSI frames from the router since boot
+  uint32_t pingOk = 0;       // ping replies since boot
+  uint32_t pingTimeout = 0;  // pings that got no reply
 };
 
 // Returns what arrived since the previous call and starts a new interval.

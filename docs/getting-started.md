@@ -100,3 +100,6 @@ the board can stay where it is:
 ```bash
 RIPPLE_OTA_PASSWORD=your-password pio run -e esp32dev_ota_wifi -t upload --upload-port <board IP>
 ```
+
+The update port is UDP-based and now and then the first attempt ends with "No Answer to
+our Authentication". Run the command again.

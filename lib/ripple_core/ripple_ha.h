@@ -25,10 +25,19 @@ struct Device {
   char id[24] = "";    // "ripple_<chip id>", also the HA unique id prefix
   char base[40] = "";  // "ripple/<id>"
   char name[24] = "";  // "Ripple <chip id>"
+  char chip[12] = "ESP8266";  // shown as the model in HA
+  bool csi = false;    // the signal is CSI, not RSSI: other unit and threshold range
 };
 
 // chipId is the ESP's unique chip id; any 32-bit value works in tests.
 void makeDevice(Device& out, uint32_t chipId);
+
+// What the device measures; changes what the discovery messages declare.
+void describe(Device& dev, const char* chip, bool csi);
+
+// Largest threshold the device accepts (and the number entity allows). RSSI
+// variances stay in the single digits; CSI ones, scaled by 1000, reach hundreds.
+float thresholdMax(const Device& dev);
 
 enum class Topic : uint8_t {
   Status,

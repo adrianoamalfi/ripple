@@ -22,6 +22,7 @@ bool begin() {
 }
 
 bool load(Stored& out) {
+  if (!LittleFS.exists(kPath)) return false;  // quiet on a fresh flash
   File f = LittleFS.open(kPath, "r");
   if (!f) return false;
   JsonDocument doc;
@@ -79,6 +80,7 @@ constexpr const char* kMqttPath = "/mqtt.json";
 }
 
 bool loadMqtt(Mqtt& out) {
+  if (!LittleFS.exists(kMqttPath)) return false;  // quiet on a fresh flash
   File f = LittleFS.open(kMqttPath, "r");
   if (!f) return false;
   JsonDocument doc;
@@ -119,6 +121,7 @@ constexpr const char* kWifiPath = "/wifi.json";
 }
 
 bool loadWifi(Wifi& out) {
+  if (!LittleFS.exists(kWifiPath)) return false;  // quiet on a fresh flash
   File f = LittleFS.open(kWifiPath, "r");
   if (!f) return false;
   JsonDocument doc;

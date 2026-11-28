@@ -183,6 +183,32 @@ void test_small_buffers_fail_cleanly() {
                               tinyTopic, sizeof(tinyTopic), payload, sizeof(payload)));
 }
 
+void test_csi_changes_unit_range_and_model() {
+  Device d;
+  makeDevice(d, 0x4f7ddc);
+  describe(d, "ESP32", true);
+  Msg fl;
+  TEST_ASSERT_TRUE(build(d, Entity::Fluctuation, fl));
+  TEST_ASSERT_NULL(strstr(fl.payload, "unit_of_measurement"));
+  Msg th;
+  TEST_ASSERT_TRUE(build(d, Entity::Threshold, th));
+  TEST_ASSERT_NOT_NULL(strstr(th.payload, "\"max\":100000"));
+  TEST_ASSERT_NOT_NULL(strstr(th.payload, "ESP32 WiFi motion sensor"));
+  TEST_ASSERT_EQUAL_FLOAT(100000.0f, thresholdMax(d));
+}
+
+void test_rssi_keeps_db_squared_and_small_range() {
+  Device d;
+  makeDevice(d, 0x4f7ddc);
+  Msg fl;
+  TEST_ASSERT_TRUE(build(d, Entity::Fluctuation, fl));
+  TEST_ASSERT_NOT_NULL(strstr(fl.payload, "unit_of_measurement"));
+  Msg th;
+  TEST_ASSERT_TRUE(build(d, Entity::Threshold, th));
+  TEST_ASSERT_NOT_NULL(strstr(th.payload, "\"max\":100,"));
+  TEST_ASSERT_NOT_NULL(strstr(th.payload, "ESP8266 WiFi motion sensor"));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_device_ids_come_from_the_chip_id);
@@ -194,5 +220,7 @@ int main(int, char**) {
   RUN_TEST(test_entity_types_and_topics);
   RUN_TEST(test_hostile_text_cannot_break_the_json);
   RUN_TEST(test_small_buffers_fail_cleanly);
+  RUN_TEST(test_csi_changes_unit_range_and_model);
+  RUN_TEST(test_rssi_keeps_db_squared_and_small_range);
   return UNITY_END();
 }

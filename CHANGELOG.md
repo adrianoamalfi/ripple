@@ -17,6 +17,9 @@ between releases.
   RSSI if no CSI arrives. `/api/state` reports the signal in use (`sig`).
 - Development builds with over-the-air updates for the ESP32 (`esp32dev_ota`, password in
   `include/secrets.h`); release images have no OTA.
+- Home Assistant discovery follows the chip and the signal: model name, no dB² unit and a
+  larger threshold range for CSI (a CSI threshold above 100 could not be set before).
+- `-DRIPPLE_DIAG` prints loop timing, memory and CSI frame counters every 10 s.
 - The detector accepts any scalar signal (`Detector::updateSample`), and saved
   calibrations record which signal they belong to; one made on the other signal is
   ignored.

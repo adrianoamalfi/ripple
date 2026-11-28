@@ -28,6 +28,14 @@ inline uint32_t chipId() {
 #endif
 }
 
+inline const char* chipName() {
+#if defined(ESP32)
+  return "ESP32";
+#else
+  return "ESP8266";
+#endif
+}
+
 inline const char* resetReason() {
 #if defined(ESP32)
   switch (esp_reset_reason()) {

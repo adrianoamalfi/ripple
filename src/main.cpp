@@ -266,7 +266,20 @@ static void beginCalibration() {
 
 // ----------------------------------------------------------------------- loop
 
+#ifdef RIPPLE_DIAG
+// Timing and memory counters for performance checks (build with -DRIPPLE_DIAG).
+static uint32_t diagLoopMaxUs = 0, diagLateMaxMs = 0, diagSamples = 0, diagNoCsi = 0, diagPrintMs = 0;
+static void loopBody();
 void loop() {
+  const uint32_t t0 = micros();
+  loopBody();
+  const uint32_t d = micros() - t0;
+  if (d > diagLoopMaxUs) diagLoopMaxUs = d;
+}
+static void loopBody() {
+#else
+void loop() {
+#endif
   while (Serial.available()) {
     switch (Serial.read()) {
       case 'c': startQuick(true); break;
@@ -295,6 +308,12 @@ void loop() {
   while (web::poll(cmd)) handleCommand(cmd, now);
 
   if (now - lastSampleMs < RIPPLE_SAMPLE_INTERVAL_MS) return;
+#ifdef RIPPLE_DIAG
+  if (lastSampleMs) {
+    const uint32_t late = now - lastSampleMs - RIPPLE_SAMPLE_INTERVAL_MS;
+    if (late > diagLateMaxMs) diagLateMaxMs = late;
+  }
+#endif
   lastSampleMs = now;
 
   const bool connected = WiFi.status() == WL_CONNECTED;
@@ -326,6 +345,26 @@ void loop() {
       beginCalibration();
     }
   }
+
+#ifdef RIPPLE_DIAG
+  diagSamples++;
+  if (signalSource == Signal::Csi && csiNow.pairs == 0) diagNoCsi++;
+  if (now - diagPrintMs >= 10000) {
+    diagPrintMs = now;
+    Serial.printf("diag up=%lus heap=%lu minHeap=%lu loopMax=%luus lateMax=%lums noCsi=%lu/%lu frames=%lu pingOk=%lu pingTimeout=%lu\n",
+                  static_cast<unsigned long>(now / 1000), static_cast<unsigned long>(ESP.getFreeHeap()),
+#if defined(ESP32)
+                  static_cast<unsigned long>(ESP.getMinFreeHeap()),
+#else
+                  static_cast<unsigned long>(ESP.getMaxFreeBlockSize()),
+#endif
+                  static_cast<unsigned long>(diagLoopMaxUs), static_cast<unsigned long>(diagLateMaxMs),
+                  static_cast<unsigned long>(diagNoCsi), static_cast<unsigned long>(diagSamples),
+                  static_cast<unsigned long>(lastCsi.frames), static_cast<unsigned long>(lastCsi.pingOk),
+                  static_cast<unsigned long>(lastCsi.pingTimeout));
+    diagLoopMaxUs = diagLateMaxMs = 0;
+  }
+#endif
 
   bool valid = false;
   float sample = 0;
@@ -360,6 +399,8 @@ void loop() {
   mi.linkOk = valid;
   mi.rssi = rssi;
   mi.variance = detector.ready() ? o.variance : 0;
+  mi.signalKnown = signalSource != Signal::Undecided;
+  mi.csi = signalSource == Signal::Csi;
   mi.threshold = o.threshold;
   mqtt::loop(mi, now);
 

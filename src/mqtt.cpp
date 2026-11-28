@@ -152,7 +152,7 @@ void onMessage(char* topic, char* payload, AsyncMqttClientMessageProperties, siz
   if (!strcmp(topic, thresholdSetTopic)) {
     char* end = nullptr;
     const float v = strtof(buf, &end);
-    if (end != buf && *end == 0 && v >= 0.5f && v <= 100.0f) {
+    if (end != buf && *end == 0 && v >= 0.5f && v <= ripple::ha::thresholdMax(dev)) {
       web::Command c;
       c.cmd = web::Cmd::SetThreshold;
       c.value = v;
@@ -278,6 +278,7 @@ void reconfigure(uint32_t now) {
 void begin(const char* firmwareVersion) {
   strlcpy(fwVersion, firmwareVersion, sizeof(fwVersion));
   ripple::ha::makeDevice(dev, platform::chipId());
+  ripple::ha::describe(dev, platform::chipName(), false);
   ripple::ha::topic(dev, Topic::Status, statusTopic, sizeof(statusTopic));
   ripple::ha::topic(dev, Topic::ThresholdSet, thresholdSetTopic, sizeof(thresholdSetTopic));
   ripple::ha::topic(dev, Topic::CalibrateSet, calibrateSetTopic, sizeof(calibrateSetTopic));
@@ -323,6 +324,11 @@ void loop(const Inputs& in, uint32_t now) {
       }
       break;
     case State::Connected:
+      if (!in.signalKnown) break;  // the discovery text depends on it
+      if (dev.csi != in.csi) {
+        ripple::ha::describe(dev, platform::chipName(), in.csi);
+        discoveryIdx = 0;
+      }
       if (discoveryIdx < ripple::ha::kEntityCount) publishDiscovery(now);
       else publishStates(in, now);
       break;

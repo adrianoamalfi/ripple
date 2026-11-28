@@ -27,6 +27,16 @@ constexpr uint8_t kQueueSize = 4;
 Command queue[kQueueSize];
 volatile uint8_t qHead = 0, qTail = 0;
 
+// A page that lives in flash: send_P on the ESP8266 (no copy to RAM), plain
+// send() on the ESP32, where flash is memory-mapped and send_P is deprecated.
+void sendProgmem(AsyncWebServerRequest* req, const char* page) {
+#if defined(ESP32)
+  req->send(200, "text/html", page);
+#else
+  req->send_P(200, "text/html", page);
+#endif
+}
+
 char json[900];  // last state, served by /api/state and pushed over the socket
 
 // Body of the POST /api/mqtt request being received.
@@ -154,12 +164,12 @@ void begin() {
     res->addHeader("Cache-Control", "no-cache");  // always revalidate, cheap thanks to the ETag
     req->send(res);
 #else
-    req->send_P(200, "text/html", INDEX_HTML);
+    sendProgmem(req, INDEX_HTML);
 #endif
   });
   // Tiny dependency-free page, kept as a fallback (e.g. if the dashboard misbehaves).
   server.on("/lite", HTTP_GET, [](AsyncWebServerRequest* req) {
-    req->send_P(200, "text/html", INDEX_HTML);  // straight from flash, not copied to RAM
+    sendProgmem(req, INDEX_HTML);  // straight from flash, not copied to RAM
   });
   server.on("/api/state", HTTP_GET, [](AsyncWebServerRequest* req) {
     if (json[0]) req->send(200, "application/json", json);

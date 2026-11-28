@@ -22,6 +22,8 @@ struct Inputs {
   int rssi = 0;
   float variance = 0;
   float threshold = 0;
+  bool signalKnown = false;  // the detector has chosen CSI or RSSI (see main.cpp)
+  bool csi = false;          // ...and it chose CSI
 };
 
 void begin(const char* firmwareVersion);

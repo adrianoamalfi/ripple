@@ -96,6 +96,13 @@ void makeDevice(Device& out, uint32_t chipId) {
   snprintf(out.name, sizeof(out.name), "Ripple %06lx", static_cast<unsigned long>(chipId & 0xFFFFFF));
 }
 
+void describe(Device& dev, const char* chip, bool csi) {
+  snprintf(dev.chip, sizeof(dev.chip), "%s", chip ? chip : "ESP8266");
+  dev.csi = csi;
+}
+
+float thresholdMax(const Device& dev) { return dev.csi ? 100000.0f : 100.0f; }
+
 size_t topic(const Device& dev, Topic t, char* out, size_t cap) {
   size_t pos = 0;
   if (!append(out, cap, pos, "%s/%s", dev.base, topicSuffix(t))) {
@@ -148,12 +155,26 @@ bool discovery(const Device& dev, Entity e, const char* prefix, const char* fw,
     ok = ok && append(payloadOut, payloadCap, p, "\"availability_topic\":\"%s\",", status);
   }
 
-  ok = ok && append(payloadOut, payloadCap, p, "%s,", d.extra);
+  // Two entities depend on what is being measured.
+  char extraBuf[200];
+  const char* extra = d.extra;
+  if (e == Entity::Fluctuation && dev.csi) {
+    // Unit-less: a change measure of the channel response, not dB^2.
+    extra = "\"state_class\":\"measurement\",\"entity_category\":\"diagnostic\","
+            "\"icon\":\"mdi:sine-wave\",\"suggested_display_precision\":2";
+  } else if (e == Entity::Threshold) {
+    snprintf(extraBuf, sizeof(extraBuf),
+             "\"min\":0.5,\"max\":%.0f,\"step\":0.1,\"mode\":\"box\","
+             "\"entity_category\":\"config\",\"icon\":\"mdi:tune-vertical\"",
+             thresholdMax(dev));
+    extra = extraBuf;
+  }
+  ok = ok && append(payloadOut, payloadCap, p, "%s,", extra);
   ok = ok && append(payloadOut, payloadCap, p,
                     "\"device\":{\"identifiers\":[\"%s\"],\"name\":\"%s\","
-                    "\"manufacturer\":\"Ripple\",\"model\":\"ESP8266 WiFi motion sensor\","
+                    "\"manufacturer\":\"Ripple\",\"model\":\"%s WiFi motion sensor\","
                     "\"sw_version\":\"%s\",\"configuration_url\":\"%s\"}}",
-                    dev.id, dev.name, fwS, urlS);
+                    dev.id, dev.name, dev.chip, fwS, urlS);
   if (!ok && payloadCap) payloadOut[0] = 0;
   return ok;
 }
