@@ -5,10 +5,11 @@ This takes about ten minutes: flash the board, connect it to your WiFi, calibrat
 ## What you need
 
 - An ESP8266 board with **4 MB of flash**: NodeMCU v2/v3, Wemos/LOLIN D1 mini, or a
-  generic ESP-12E/F module.
+  generic ESP-12E/F module. Or a classic **ESP32** with 4 MB: it senses much better
+  (see below).
 - A USB cable that carries data (some are charge-only) and a USB charger to power
   the board afterwards.
-- A 2.4 GHz WiFi network. The ESP8266 cannot use 5 GHz.
+- A 2.4 GHz WiFi network. Neither chip can use 5 GHz.
 
 ## 1. Flash the firmware
 
@@ -89,3 +90,13 @@ up in Home Assistant on its own. See [home-assistant.md](home-assistant.md).
 For now, update over USB with the web installer or `pio run -t upload`. Your WiFi,
 calibration and MQTT settings are kept (they live in a separate part of the flash).
 Signed over-the-air updates are planned.
+
+## Updating a development ESP32 over WiFi
+
+Release images have no update port. For development, build `esp32dev_ota` (set
+`RIPPLE_OTA_PASSWORD` in `include/secrets.h`) and flash it once over USB. After that
+the board can stay where it is:
+
+```bash
+RIPPLE_OTA_PASSWORD=your-password pio run -e esp32dev_ota_wifi -t upload --upload-port <board IP>
+```

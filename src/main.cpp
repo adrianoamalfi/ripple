@@ -1,4 +1,4 @@
-// Ripple - WiFi-only motion & presence detection for the ESP8266.
+// Ripple - WiFi-only motion & presence detection for the ESP8266 and ESP32.
 //
 // Samples the RSSI of the link to the router, detects motion from its
 // fluctuation, and serves a live page + WebSocket API (see web.h).
@@ -15,7 +15,7 @@
 //                                              through the portal path
 
 #include <Arduino.h>
-#include <ESP8266WiFi.h>
+#include "platform.h"
 #include <WiFiUdp.h>
 
 #include "ripple_calibrator.h"
@@ -23,6 +23,8 @@
 #include "ripple_core.h"
 #include "storage.h"
 #include "web.h"
+#include "csi.h"
+#include "ota.h"
 #include "wifi_setup.h"
 
 #ifndef RIPPLE_SAMPLE_INTERVAL_MS
@@ -58,6 +60,20 @@ static bool calSaved = false;
 static bool quickInProgress = false;
 static bool quickIsUserRequested = false;  // save the quick calibration only if asked for
 
+// What the detector measures. On chips with CSI it is the change of the channel
+// response between consecutive frames from the router (much more sensitive than
+// RSSI); otherwise, or if no CSI frames arrive, the RSSI. The thresholds learned
+// for one are meaningless for the other, so the choice is made once per boot and
+// saved calibrations remember which they belong to.
+enum class Signal : uint8_t { Undecided, Rssi, Csi };
+static Signal signalSource = csi::kSupported ? Signal::Undecided : Signal::Rssi;
+static uint32_t connectedSinceMs = 0;
+static constexpr uint32_t kCsiWaitMs = 6000;      // give up on CSI after this long online
+static constexpr float kCsiScale = 1000.0f;       // detector sample = decorrelation * this
+static const char* signalName() { return signalSource == Signal::Csi ? "csi" : "rssi"; }
+
+static void beginCalibration();
+static csi::Reading lastCsi;
 static float varPeak = 0;
 static int lastRssi = 0;
 static bool lastValid = false;
@@ -76,6 +92,7 @@ static void saveCurrent(const char* source) {
   const ripple::Output& o = detector.output();
   storage::Stored s;
   strlcpy(s.source, source, sizeof(s.source));
+  strlcpy(s.signal, signalName(), sizeof(s.signal));
   s.mean = o.baselineMean;
   s.sigma = o.baselineSigma;
   s.max = o.baselineMax;
@@ -96,6 +113,11 @@ static void saveCurrent(const char* source) {
 static bool loadSaved() {
   storage::Stored s;
   if (!storage::load(s)) return false;
+  if (strcmp(s.signal, signalName()) != 0) {
+    Serial.printf("Saved calibration was made with %s, now measuring %s: ignoring it.\n", s.signal,
+                  signalName());
+    return false;
+  }
   detector.applyCalibration(s.mean, s.sigma, s.threshold, s.max);
   strlcpy(calSource, s.source, sizeof(calSource));
   calSaved = true;
@@ -224,18 +246,22 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.printf("\nRipple %s\n", RIPPLE_VERSION);
-  Serial.printf("Reset reason: %s\n", ESP.getResetReason().c_str());
+  Serial.printf("Reset reason: %s\n", platform::resetReason());
 
   if (!storage::begin()) Serial.println("Warning: flash filesystem unavailable, calibration will not be saved.");
   wifi_setup::begin();  // joins the saved network, or opens the setup portal
   web::begin();
   mqtt::begin(RIPPLE_VERSION);
 
+  if (signalSource != Signal::Undecided) beginCalibration();  // else once the source is known
+  Serial.println("Send 'w' for the guided calibration wizard (or use the web page).");
+}
+
+static void beginCalibration() {
   if (!loadSaved()) {
     Serial.println("No saved calibration: running a standard quick calibration.");
     startQuick(false);
   }
-  Serial.println("Send 'w' for the guided calibration wizard (or use the web page).");
 }
 
 // ----------------------------------------------------------------------- loop
@@ -264,6 +290,7 @@ void loop() {
 
   const uint32_t now = millis();
   wifi_setup::loop(now);
+  ota::loop(WiFi.status() == WL_CONNECTED, wifi_setup::hostName());
   web::Command cmd;
   while (web::poll(cmd)) handleCommand(cmd, now);
 
@@ -277,10 +304,40 @@ void loop() {
     udp.endPacket();
   }
 
+  if (connected && csi::kSupported) {
+    csi::begin();
+    csi::probe(static_cast<uint32_t>(WiFi.gatewayIP()));
+    csi::setBssid(WiFi.BSSID());
+  }
+  const csi::Reading csiNow = csi::take();
+  lastCsi = csiNow;
+
   const int rssi = WiFi.RSSI();
   // The SDK reports 31 when there is no valid link.
-  const bool valid = connected && rssi < 0;
-  const ripple::Output& o = detector.update(rssi, valid, now);
+  const bool linkUp = connected && rssi < 0;
+
+  if (!connected) connectedSinceMs = 0;
+  else if (!connectedSinceMs) connectedSinceMs = now ? now : 1;
+  if (signalSource == Signal::Undecided && connected) {
+    if (csiNow.pairs > 0) signalSource = Signal::Csi;
+    else if (now - connectedSinceMs > kCsiWaitMs) signalSource = Signal::Rssi;
+    if (signalSource != Signal::Undecided) {
+      Serial.printf("Signal: %s\n", signalName());
+      beginCalibration();
+    }
+  }
+
+  bool valid = false;
+  float sample = 0;
+  if (signalSource == Signal::Csi) {
+    valid = linkUp && csiNow.pairs > 0;  // no frame this interval: skip, don't invent a value
+    sample = csiNow.change * kCsiScale;
+  } else if (signalSource == Signal::Rssi) {
+    valid = linkUp;
+    sample = static_cast<float>(rssi);
+  }
+  const ripple::Output& o =
+      signalSource == Signal::Rssi ? detector.update(rssi, valid, now) : detector.updateSample(sample, valid, now);
   lastRssi = rssi;
   lastValid = valid;
   if (detector.ready() && o.variance > varPeak) varPeak = o.variance;
@@ -309,6 +366,8 @@ void loop() {
   web::Snapshot snap;
   snap.ms = now;
   snap.rssi = rssi;
+  snap.sig = signalName();
+  snap.csiFrames = lastCsi.frames;
   snap.linkOk = valid;
   snap.varPeak = varPeak;
   snap.out = &o;
@@ -343,7 +402,8 @@ void loop() {
 
   if (now - lastPrintMs >= 500) {
     lastPrintMs = now;
-    Serial.printf("rssi=%d var=%.2f thr=%.2f score=%.2f %s", rssi, o.variance,
+    Serial.printf("%s rssi=%d csi=%.4f frames=%lu var=%.2f thr=%.2f score=%.2f %s", signalName(),
+                  rssi, lastCsi.change, static_cast<unsigned long>(lastCsi.frames), o.variance,
                   o.threshold, o.score, phaseName(o.phase));
     if (o.phase == ripple::Phase::Calibrating) {
       Serial.printf(" %.0f%%", o.calibrationProgress * 100);

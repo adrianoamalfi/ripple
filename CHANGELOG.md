@@ -5,6 +5,22 @@ All notable changes to this project are documented here. The format is based on
 [Semantic Versioning](https://semver.org/). Versions below 1.0 may change behavior
 between releases.
 
+## [Unreleased]
+
+### Added
+
+- ESP32 support (classic ESP32, 4 MB): new `esp32dev` build, released as a single
+  image to flash at `0x0`, and a matching entry in the web installer. Tested on an
+  ESP32-D0WD-V3.
+- CSI sensing on the ESP32: the board pings the router at 50 Hz and measures how much
+  the channel response changes between frames, instead of the RSSI. It falls back to
+  RSSI if no CSI arrives. `/api/state` reports the signal in use (`sig`).
+- Development builds with over-the-air updates for the ESP32 (`esp32dev_ota`, password in
+  `include/secrets.h`); release images have no OTA.
+- The detector accepts any scalar signal (`Detector::updateSample`), and saved
+  calibrations record which signal they belong to; one made on the other signal is
+  ignored.
+
 ## [0.1.0] - 2026-11-09
 
 First public pre-release.

@@ -3,7 +3,7 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <AsyncMqttClient.h>
-#include <ESP8266WiFi.h>
+#include "platform.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -277,7 +277,7 @@ void reconfigure(uint32_t now) {
 
 void begin(const char* firmwareVersion) {
   strlcpy(fwVersion, firmwareVersion, sizeof(fwVersion));
-  ripple::ha::makeDevice(dev, ESP.getChipId());
+  ripple::ha::makeDevice(dev, platform::chipId());
   ripple::ha::topic(dev, Topic::Status, statusTopic, sizeof(statusTopic));
   ripple::ha::topic(dev, Topic::ThresholdSet, thresholdSetTopic, sizeof(thresholdSetTopic));
   ripple::ha::topic(dev, Topic::CalibrateSet, calibrateSetTopic, sizeof(calibrateSetTopic));

@@ -111,12 +111,15 @@ void Detector::finishCalibration() {
 }
 
 const Output& Detector::update(int rssi, bool valid, uint32_t nowMs) {
-  if (!valid) return out_;
-
   if (rssi < -127) rssi = -127;
   if (rssi > 127) rssi = 127;
+  return updateSample(static_cast<float>(rssi), valid, nowMs);
+}
 
-  window_[head_] = static_cast<int8_t>(rssi);
+const Output& Detector::updateSample(float sample, bool valid, uint32_t nowMs) {
+  if (!valid || !(sample == sample)) return out_;  // also drops NaN
+
+  window_[head_] = sample;
   head_ = (head_ + 1) % cfg_.windowSize;
   if (filled_ < cfg_.windowSize) {
     filled_++;

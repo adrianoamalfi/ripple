@@ -47,6 +47,8 @@ export interface DeviceState {
   cal: number // quick calibration progress 0..1
   motion: number
   presence: number
+  sig?: "csi" | "rssi" // what the detector measures (ESP32 firmware with CSI)
+  csi?: number // CSI frames received since boot
   source: string // "wizard" | "quick" | "manual" | "none"
   saved: number
   heap: number

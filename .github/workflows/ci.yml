@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        env: [nodemcuv2, d1_mini, esp12e]
+        env: [nodemcuv2, d1_mini, esp12e, esp32dev]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

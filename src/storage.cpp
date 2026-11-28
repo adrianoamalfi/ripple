@@ -12,9 +12,13 @@ constexpr int kVersion = 1;
 }  // namespace
 
 bool begin() {
+#if defined(ESP32)
+  return LittleFS.begin(true);  // formats on the first boot of a fresh flash
+#else
   if (LittleFS.begin()) return true;
   // First boot on a fresh flash: format, then mount again.
   return LittleFS.format() && LittleFS.begin();
+#endif
 }
 
 bool load(Stored& out) {
@@ -30,6 +34,7 @@ bool load(Stored& out) {
 
   Stored s;
   strlcpy(s.source, doc["source"] | "manual", sizeof(s.source));
+  strlcpy(s.signal, doc["signal"] | "rssi", sizeof(s.signal));
   s.mean = doc["mean"] | 0.0f;
   s.sigma = doc["sigma"] | 0.0f;
   s.max = doc["max"] | 0.0f;
@@ -47,6 +52,7 @@ bool save(const Stored& in) {
   JsonDocument doc;
   doc["v"] = kVersion;
   doc["source"] = in.source;
+  doc["signal"] = in.signal;
   doc["mean"] = in.mean;
   doc["sigma"] = in.sigma;
   doc["max"] = in.max;

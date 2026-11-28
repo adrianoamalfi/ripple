@@ -3,7 +3,7 @@
 # Ripple
 
 **Motion and presence sensing with nothing but WiFi.**<br>
-Turn a ~€3 ESP8266 into a motion sensor: no camera, no PIR, no extra hardware.
+Turn a ~€3 ESP8266 (or an ESP32) into a motion sensor: no camera, no PIR, no extra hardware.
 
 [![CI](https://github.com/adrianoamalfi/ripple/actions/workflows/ci.yml/badge.svg)](https://github.com/adrianoamalfi/ripple/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/adrianoamalfi/ripple?include_prereleases&label=release)](https://github.com/adrianoamalfi/ripple/releases)
@@ -77,8 +77,10 @@ Full walkthrough, including calibration and Home Assistant:
 
 ## Honest limitations
 
-The ESP8266 only exposes an integer RSSI, not the richer channel data (CSI) the
-ESP32 offers. In practice:
+On an ESP8266 Ripple only has an integer RSSI. A classic **ESP32** reads the
+channel response (CSI) of each frame instead, which reacts to much smaller movements
+than the signal strength does, so prefer it if you have the choice. The figures
+below describe the ESP8266. In practice:
 
 - It detects **movement** well. A person sitting perfectly still is **not**
   detectable, which is why presence is "movement within the last 30 seconds".
@@ -95,7 +97,8 @@ More in [docs/calibration.md](docs/calibration.md) and
 ## Hardware
 
 Any ESP8266 board with **4 MB of flash**: NodeMCU v2/v3, Wemos/LOLIN D1 mini, or a
-generic ESP-12E/F module. (1 MB boards such as the ESP-01 don't have room for the
+generic ESP-12E/F module. A classic **ESP32** with 4 MB (DevKit, WROOM-32) works too:
+build the `esp32dev` environment. (1 MB boards such as the ESP-01 don't have room for the
 dashboard.) Power it with a USB charger near where you want to sense.
 
 ## Documentation

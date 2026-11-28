@@ -81,5 +81,6 @@ distance. A few rules of thumb from testing:
   for this.
 
 If the quality stays **Poor** in every spot you try, the limit is the ESP8266's
-integer RSSI rather than your setup. Please open an issue with your room layout and
+integer RSSI rather than your setup (an ESP32 measures the channel response
+instead, which is far more sensitive). Please open an issue with your room layout and
 the result; real-world reports help a lot.

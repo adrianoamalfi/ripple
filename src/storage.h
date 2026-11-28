@@ -10,6 +10,7 @@ namespace storage {
 
 struct Stored {
   char source[8] = "";  // "wizard", "quick" or "manual"
+  char signal[5] = "rssi";  // what was measured: "rssi" or "csi" (units differ)
   float mean = 0;
   float sigma = 0;
   float max = 0;        // highest empty-room window variance

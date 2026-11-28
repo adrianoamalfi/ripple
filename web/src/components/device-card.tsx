@@ -59,6 +59,12 @@ export function DeviceCard({
               />
               {state.net && <Row label="WiFi network" value={state.net} />}
               <Row label="Firmware" value={`v${state.fw}`} />
+              <Row
+                label="Sensing"
+                value={
+                  state.sig === "csi" ? "CSI (channel response)" : "RSSI (signal strength)"
+                }
+              />
               <Row label="Uptime" value={formatDuration(state.ms / 1000)} />
               <Row
                 label="Free memory"

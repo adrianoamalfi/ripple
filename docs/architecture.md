@@ -4,11 +4,14 @@
 
 ```
 lib/ripple_core/     framework-independent C++: the algorithm and the pure logic
-  ripple_core.*        RSSI -> window variance -> motion / presence (Detector)
+  ripple_core.*        signal -> window variance -> motion / presence (Detector)
+  ripple_csi.*         CSI amplitudes and frame-to-frame change (ESP32)
   ripple_calibrator.*  the four-step guided calibration (Calibrator)
   ripple_ha.*          MQTT topics and Home Assistant discovery messages
   ripple_wifi.*        WiFi credential validation, setup-network names, JSON escaping
-src/                 the ESP8266 firmware
+src/                 the firmware (ESP8266 and ESP32)
+  csi.*                CSI capture and the router ping that feeds it (ESP32)
+  platform.h           the few differences between the two chips
   main.cpp             sampling loop, wiring, serial commands
   wifi_setup.*         joins WiFi or runs the captive portal; mDNS
   web.*                HTTP + WebSocket server
@@ -29,9 +32,16 @@ and could be reused elsewhere (for example inside an ESPHome component).
 
 ## The sensing pipeline
 
-1. **Sample.** Every 100 ms the main loop reads `WiFi.RSSI()` and sends a tiny UDP
-   packet to the router. The RSSI only updates when frames arrive from the router;
-   the router's reply to that packet keeps it fresh.
+1. **Sample.** Every 100 ms the main loop produces one number. On the ESP8266 it is
+   `WiFi.RSSI()`, kept fresh by a tiny UDP packet to the router (its reply is a
+   frame to measure). On the ESP32 the board pings the router 50 times a second,
+   the WiFi driver hands over the channel response (CSI) of every reply, and the
+   sample is how much the shape of the 51 subcarrier amplitudes changed between
+   consecutive frames (1 minus their Pearson correlation, so a change of overall
+   gain does not count), averaged over the interval and multiplied by 1000. If no
+   CSI frames show up within 6 s of connecting, the ESP32 falls back to RSSI.
+   The choice is made once per boot and a saved calibration remembers which signal
+   it was learned on; one made on the other signal is ignored.
 2. **Window.** `Detector` keeps the last 20 samples (2 s) and computes their
    variance.
 3. **Decide.** Above the threshold: motion. Hysteresis ends it. Presence holds for
@@ -83,8 +93,10 @@ the tests, for the screenshots and for the project site.
 
 ## Decisions worth knowing
 
-- **No CSI.** The ESP8266 only exposes an integer RSSI. The algorithm is built
-  around that, and the limits that follow are documented rather than hidden.
+- **CSI where the chip has it.** The ESP8266 only exposes an integer RSSI, and the
+  algorithm is built around a single noisy number, which is why the ESP32 path
+  reduces CSI to one number too and reuses the same detector, calibrator and
+  thresholds. The limits that follow are documented rather than hidden.
 - **Calibration from data, not a formula.** A fixed `mean + 3σ` threshold sat
   inside the noise the calibration itself had seen. The wizard measures walking and
   empty-room noise separately and checks the result.

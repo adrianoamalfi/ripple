@@ -4,6 +4,9 @@
 // run on the ESP8266, in host-side unit tests, and later inside an ESPHome
 // external component.
 //
+// The signal is usually the RSSI; on chips that expose CSI it can be a number
+// derived from it (see ripple_csi.h).
+//
 // Idea: a moving body disturbs the 2.4 GHz multipath, so the RSSI of the link
 // fluctuates more. We measure the variance of RSSI over a short sliding
 // window, learn what that variance looks like in an empty room, and flag
@@ -76,6 +79,11 @@ class Detector {
   const Output& update(int rssi, bool valid, uint32_t nowMs);
   const Output& update(int rssi, uint32_t nowMs) { return update(rssi, true, nowMs); }
 
+  // Any other scalar signal (e.g. the CSI change measure). The thresholds and
+  // margins are in the squared unit of whatever is fed, so feed one kind of
+  // signal per calibration.
+  const Output& updateSample(float sample, bool valid, uint32_t nowMs);
+
   const Output& output() const { return out_; }
 
  private:
@@ -86,7 +94,7 @@ class Detector {
   Config cfg_;
   Output out_;
 
-  int8_t window_[kMaxWindow];
+  float window_[kMaxWindow];
   uint16_t head_ = 0;
   uint16_t filled_ = 0;
 

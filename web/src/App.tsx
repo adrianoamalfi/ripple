@@ -173,8 +173,9 @@ export function App() {
       </div>
 
       <footer className="pb-2 text-center text-xs text-muted-foreground">
-        Ripple is open source (MIT). Presence from a still person is not
-        detectable with WiFi RSSI alone.
+        Ripple is open source (MIT). With RSSI alone a still person is not
+        detectable; CSI (ESP32) can often see more, run the guided calibration to
+        find out in your room.
       </footer>
     </div>
   )

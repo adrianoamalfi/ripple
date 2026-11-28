@@ -153,7 +153,7 @@ export function StatusHero({
         {state ? (
           <dl className="grid w-full flex-1 grid-cols-2 gap-x-6 gap-y-6">
             <Stat
-              label="Signal"
+              label="WiFi link"
               value={state.ok ? String(state.rssi) : "—"}
               unit={state.ok ? "dBm" : undefined}
               hint={
@@ -166,7 +166,11 @@ export function StatusHero({
             <Stat
               label="Fluctuation"
               value={state.var.toFixed(2)}
-              hint="Window variance, dB²"
+              hint={
+                state.sig === "csi"
+                  ? "Channel change (CSI), window variance"
+                  : "Window variance, dB²"
+              }
             />
             <Stat
               label="Threshold"

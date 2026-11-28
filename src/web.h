@@ -36,6 +36,8 @@ struct Command {
 struct Snapshot {
   uint32_t ms = 0;
   int rssi = 0;
+  const char* sig = "rssi";  // "csi" or "rssi": what the detector is measuring
+  uint32_t csiFrames = 0;    // CSI frames from the router since boot
   bool linkOk = false;
   float varPeak = 0;  // highest window variance since the previous snapshot
   const ripple::Output* out = nullptr;

@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        env: [nodemcuv2, d1_mini, esp12e]
+        env: [nodemcuv2, d1_mini, esp12e, esp32dev]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -65,7 +65,11 @@ jobs:
           RIPPLE_VERSION: ${{ needs.verify.outputs.version }}
         run: pio run -e ${{ matrix.env }}
       - name: Name the image
-        run: cp .pio/build/${{ matrix.env }}/firmware.bin "ripple-${{ matrix.env }}-${GITHUB_REF_NAME}.bin"
+        run: |
+          # The ESP32 image is bootloader + partitions + app merged, to flash at 0x0.
+          src=firmware.bin
+          [ "${{ matrix.env }}" = esp32dev ] && src=firmware-full.bin
+          cp ".pio/build/${{ matrix.env }}/$src" "ripple-${{ matrix.env }}-${GITHUB_REF_NAME}.bin"
       - uses: actions/upload-artifact@v7
         with:
           name: firmware-${{ matrix.env }}
@@ -96,7 +100,7 @@ jobs:
             echo
             echo "Flash from your browser with the [web installer](https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/install/),"
             echo "or write \`ripple-<board>-${GITHUB_REF_NAME}.bin\` at offset \`0x0\` with esptool."
-            echo "Check the files against \`SHA256SUMS\`. Pick the image for your board: \`nodemcuv2\`, \`d1_mini\` or \`esp12e\`."
+            echo "Check the files against \`SHA256SUMS\`. Pick the image for your board: \`nodemcuv2\`, \`d1_mini\`, \`esp12e\` (ESP8266) or \`esp32dev\` (ESP32)."
           } > notes.md
       - name: Create the release
         run: |

@@ -20,7 +20,7 @@ for (const file of readdirSync(firmwareDir)) {
     name: "Ripple",
     version,
     new_install_prompt_erase: true,
-    builds: [{ chipFamily: "ESP8266", parts: [{ path: `../firmware/${file}`, offset: 0 }] }],
+    builds: [{ chipFamily: m[1].startsWith("esp32") ? "ESP32" : "ESP8266", parts: [{ path: `../firmware/${file}`, offset: 0 }] }],
   }
   writeFileSync(join(outDir, `manifest-${m[1]}.json`), JSON.stringify(manifest, null, 2) + "\n")
   console.log(`manifest-${m[1]}.json -> ${file}`)

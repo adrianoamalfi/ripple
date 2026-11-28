@@ -3,8 +3,7 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <DNSServer.h>
-#include <ESP8266WiFi.h>
-#include <ESP8266mDNS.h>
+#include "platform.h"
 #include <ESPAsyncWebServer.h>
 #include <string.h>
 
@@ -137,7 +136,7 @@ void serviceAttempt(uint32_t now) {
     // Only trust "connected" for the network we asked for, and only once the old
     // connection has had time to go away.
     if (s == WL_CONNECTED && elapsed > kSettleMs && WiFi.SSID() == pending.ssid) succeedAttempt(now);
-    else if (s == WL_WRONG_PASSWORD) failAttempt("Wrong password for that network.");
+    else if (platform::wrongPassword(s)) failAttempt("Wrong password for that network.");
     else if (s == WL_NO_SSID_AVAIL && elapsed > kNoNetworkGraceMs)
       failAttempt("Network not found. Is it in range?");
     else if (elapsed > kAttemptTimeoutMs) failAttempt("Could not connect. Check the password and that the network is in range.");
@@ -220,7 +219,7 @@ void sendScan(AsyncWebServerRequest* req) {
     ripple::wifi::escapeJson(WiFi.SSID(idx[k]).c_str(), esc, sizeof(esc));
     res->printf("%s{\"ssid\":\"%s\",\"rssi\":%d,\"secure\":%d}", k ? "," : "", esc,
                 static_cast<int>(WiFi.RSSI(idx[k])),
-                WiFi.encryptionType(idx[k]) != ENC_TYPE_NONE ? 1 : 0);
+                !platform::isOpenNetwork(idx[k]) ? 1 : 0);
   }
   res->print("]}");
   req->send(res);
@@ -260,13 +259,13 @@ void beginAttempt(uint32_t now) {
 }  // namespace
 
 void begin() {
-  ripple::wifi::accessPointName(ESP.getChipId(), apName, sizeof(apName));
-  ripple::wifi::hostName(ESP.getChipId(), host, sizeof(host));
+  ripple::wifi::accessPointName(platform::chipId(), apName, sizeof(apName));
+  ripple::wifi::hostName(platform::chipId(), host, sizeof(host));
 
   WiFi.persistent(false);  // we keep the credentials ourselves, no SDK flash writes
+  platform::setHostName(host);  // before mode(): the ESP32 reads it when the interface starts
   WiFi.mode(WIFI_STA);
-  WiFi.setSleepMode(WIFI_NONE_SLEEP);  // modem sleep makes RSSI updates bursty
-  WiFi.hostname(host);
+  platform::radioAlwaysOn();
 
   if (storage::loadWifi(creds)) {
     haveCreds = credsSaved = true;
@@ -335,7 +334,7 @@ void loop(uint32_t now) {
     Serial.println("WiFi: connection lost, retrying.");
   }
   wasConnected = conn;
-  if (mdnsStarted) MDNS.update();
+  if (mdnsStarted) platform::mdnsUpdate();
 
   switch (mode) {
     case Mode::Connecting:

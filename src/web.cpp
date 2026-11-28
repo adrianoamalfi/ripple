@@ -1,8 +1,12 @@
 #include "web.h"
 
 #include <ArduinoJson.h>
-#include <ESP8266WiFi.h>
+#include "platform.h"
+#if defined(ESP32)
+#include <AsyncTCP.h>
+#else
 #include <ESPAsyncTCP.h>
+#endif
 #include <ESPAsyncWebServer.h>
 #include <stdio.h>
 
@@ -91,11 +95,12 @@ void buildJson(const Snapshot& s) {
       "{\"v\":1,\"fw\":\"%s\",\"ms\":%lu,\"rssi\":%d,\"ok\":%d,"
       "\"var\":%.2f,\"peak\":%.2f,\"thr\":%.2f,\"mean\":%.2f,\"sigma\":%.2f,\"max\":%.2f,"
       "\"score\":%.2f,\"phase\":\"%s\",\"cal\":%.2f,\"motion\":%d,\"presence\":%d,"
-      "\"source\":\"%s\",\"saved\":%d,\"heap\":%lu,\"mqtt\":\"%s\","
+      "\"source\":\"%s\",\"sig\":\"%s\",\"csi\":%lu,\"saved\":%d,\"heap\":%lu,\"mqtt\":\"%s\","
       "\"wiz\":{\"state\":\"%s\",\"stage\":%u,\"name\":\"%s\",\"left\":%lu,\"total\":%lu}",
       RIPPLE_VERSION, static_cast<unsigned long>(s.ms), s.rssi, s.linkOk, o.variance, s.varPeak,
       o.threshold, o.baselineMean, o.baselineSigma, o.baselineMax, o.score, phaseName(o.phase),
-      o.calibrationProgress, o.motion, o.presence, s.calSource, s.saved,
+      o.calibrationProgress, o.motion, o.presence, s.calSource, s.sig,
+      static_cast<unsigned long>(s.csiFrames), s.saved,
       static_cast<unsigned long>(s.freeHeap), s.mqttState, ripple::Calibrator::stateName(s.wizState), static_cast<unsigned>(s.wizStage) + 1,
       ripple::Calibrator::stageName(s.wizStage), static_cast<unsigned long>(s.wizSecondsLeft),
       static_cast<unsigned long>(s.wizTotalSeconds));
